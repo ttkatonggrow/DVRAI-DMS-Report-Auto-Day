@@ -12,14 +12,11 @@ on:
         required: true
         type: boolean
         default: true
-  schedule:
-    - cron: '31 11 * * *' # เวลา 11:31 UTC (18:31 ไทย)
 jobs:
   run-bot:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      actions: read
 
     steps:
     - name: Checkout repository
@@ -36,8 +33,8 @@ jobs:
     - name: Run Puppeteer Script
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        REPORT_DATE: ${{ github.event.inputs.report_date || '' }}
-        CHECK_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.check_only }}
+        REPORT_DATE: ${{ inputs.report_date }}
+        CHECK_ONLY: ${{ inputs.check_only }}
         GPS_USER: ${{ secrets.GPS_USER }}
         GPS_PASSWORD: ${{ secrets.GPS_PASSWORD }}
         EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
@@ -45,10 +42,14 @@ jobs:
         EMAIL_TO: ${{ secrets.EMAIL_TO }}
         GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }} # <<< สิ่งที่เพิ่มเข้ามา
       run: |
-        if [ "$CHECK_ONLY" = "true" ]; then
-          node index.js --check-report-date
-        else
+        if [[ -z "${REPORT_DATE//[[:space:]]/}" ]]; then
+          echo '::error::report_date is required.'
+          exit 1
+        fi
+        if [ "$CHECK_ONLY" = 'false' ]; then
           node index.js
+        else
+          node index.js --check-report-date
         fi
 
     - name: Upload Error Screenshot (Debug)
